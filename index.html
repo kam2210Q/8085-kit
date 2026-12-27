@@ -1,0 +1,384 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>8085 Trainer Kit</title>
+<meta name="claude:search" content="Online 8085 microprocessor trainer kit simulator. Enter hex opcodes on a keypad with seven-segment display, examine memory and registers, single step, or assemble mnemonics and run them with port LEDs and switches. Looks like a lab training board.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* layout: trainer board on the left, programmer's bench (assembler, CPU, memory) on the right; stacks on phones */
+:root{--bg:#e9ece8;--panel:#fbfcfa;--fg:#17221c;--mute:#55645b;--line:#c9d1ca;--accent:#0b6b46;--hl:#fff0b8;
+--pcb:#0f5138;--silk:#e8f3ec;--key:#f1efe6;--keyink:#1b1b1b;--led:#ff3b30;--off:#3a1412;
+--ui:'Barlow Semi Condensed',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1411;--panel:#17201b;--fg:#e4ece7;--mute:#98a89e;--line:#2c3a32;--accent:#5fd3a0;--hl:#4a4014;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1411;--panel:#17201b;--fg:#e4ece7;--mute:#98a89e;--line:#2c3a32;--accent:#5fd3a0;--hl:#4a4014;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui)}
+main{max-width:1101px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
+main>div{display:grid;gap:12px;min-width:0}
+h1{font-size:22px;margin:0;letter-spacing:.06em;text-transform:uppercase}
+h2{font-size:15px;margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}
+.board{background:var(--pcb);color:var(--silk);border-radius:10px;padding:16px;border:2px solid #0a3424;display:grid;gap:14px}
+.board small{opacity:.8}
+.lcd{background:#160807;border-radius:6px;padding:10px;display:flex;justify-content:center;gap:4px;border:3px solid #060202}
+.lcd svg{width:12.5%;max-width:46px}.lcd .gap{width:5%}
+.caps{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;margin-top:2px}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+button,select{font:600 14px var(--ui);cursor:pointer}
+.pad button{min-height:48px;border:0;border-radius:5px;background:var(--key);color:var(--keyink);box-shadow:0 3px 0 #07271b;font-size:18px;padding:2px;line-height:1.1}
+.pad button.fn{background:#f2c14e;font-size:12px}.pad button.rst{background:#d9483b;color:#fff;font-size:12px}
+.pad button:active{transform:translateY(2px);box-shadow:0 1px 0 #07271b}
+:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.io{display:grid;gap:8px;font:12px var(--mono)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row>span:first-child{width:96px}
+.bits{display:flex;gap:6px}
+.bit{width:20px;height:20px;border-radius:50%;background:var(--off);border:2px solid #07271b}
+.bit.on{background:var(--led);box-shadow:0 0 8px var(--led)}
+.sw{width:22px;height:30px;border:0;border-radius:3px;background:#222;color:#fff;padding:0;font:600 12px var(--mono);align-content:end}
+.sw.on{background:#c9d8d0;color:#000;align-content:start}
+textarea{width:100%;height:250px;font:13px/1.5 var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:8px;white-space:pre;resize:vertical}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tools button,.tools select{background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:4px;padding:6px 12px}
+.tools button.primary{background:var(--accent);color:var(--panel)}
+#msg{margin:6px 0 0;min-height:1.5em;font-weight:700;color:var(--accent)}
+pre{margin:0;font:12px/1.6 var(--mono);overflow:auto;max-height:220px}
+pre .cur{background:var(--hl);display:block}
+.regs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font:600 15px var(--mono)}
+.regs div{border-bottom:1px solid var(--line)}.regs i{font:12px var(--ui);color:var(--mute);display:block}
+input[type=text]{width:80px;font:13px var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px}
+details li{margin-bottom:4px}
+</style>
+<main>
+<div>
+ <div class="board">
+  <div><h1>8085 Trainer Kit</h1><small>Intel 8085A · 3.072 MHz · user RAM from 2000H</small></div>
+  <div><div class="lcd" id="lcd" role="img"></div><div class="caps"><span>ADDRESS</span><span>DATA</span></div></div>
+  <div class="pad" id="pad"></div>
+  <div class="io">
+   <div class="row"><span>Port A (00H)</span><div class="bits" id="pa"></div></div>
+   <div class="row"><span>Port C (02H)</span><div class="bits" id="pc_"></div></div>
+   <div class="row"><span>Switches (01H)</span><div class="bits" id="sw"></div></div>
+  </div>
+ </div>
+ <section><h2>How to use the keypad</h2>
+ <details open><summary>Enter and run a program by hand</summary>
+ <ol><li>RESET, then EXAM MEM, type 2000, press NEXT.</li><li>Type the opcode (2 hex digits), press NEXT. Repeat.</li><li>Press EXEC to finish. Press GO, type 2000, press EXEC.</li><li>End programs with HLT (76) or RST 1 (CF).</li></ol></details>
+ <details><summary>Registers and single step</summary>
+ <p>EXAM REG, then a register key: A B C D E F, 8 = H, 9 = L, 4 = SPH, 5 = SPL, 6 = PCH, 7 = PCL. NEXT and PREV move between them. Type to change a value.</p>
+ <p>SINGLE STEP, type a start address, press NEXT once for each instruction.</p>
+ <p>Computer keyboard: 0–9 and A–F, Enter = NEXT, Backspace = PREV, . = EXEC, M = memory, R = register, G = GO, S = step, Esc = RESET.</p></details></section>
+</div>
+<div>
+ <section><h2>Assembler</h2>
+  <div class="tools"><select id="samples" aria-label="Sample programs"></select><button class="primary" id="asm">Assemble and load</button><button id="run">Run</button><button id="stp">Step</button><button id="stop">Stop</button>
+  <select id="speed" aria-label="Run speed"><option value="0">Real speed</option><option value="4">Slow: 4 instructions/s</option></select></div>
+  <textarea id="src" spellcheck="false" aria-label="Assembly source"></textarea>
+  <p id="msg" role="status"></p>
+  <pre id="list"></pre>
+ </section>
+ <section><h2>CPU</h2><div class="regs" id="regs"></div></section>
+ <section><h2>Memory</h2>
+  <div class="tools"><label>From <input type="text" id="from" value="2000" maxlength="4"></label><label><input type="checkbox" id="follow" checked> Show code at PC</label></div>
+  <pre id="dis"></pre><pre id="dump" style="margin-top:10px"></pre></section>
+</div>
+</main>
+<script id="core">
+const R=['B','C','D','E','H','L','M','A'],RP=['B','D','H','SP'],CC=['NZ','Z','NC','C','PO','PE','P','M'],ALU=['ADD','ADC','SUB','SBB','ANA','XRA','ORA','CMP'],ALUI=['ADI','ACI','SUI','SBI','ANI','XRI','ORI','CPI'];
+const OPS=[];const def=(c,t,n=1)=>OPS[c]={t,n};
+for(let d=0;d<8;d++){for(let s=0;s<8;s++)if(!(d==6&&s==6))def(0x40+d*8+s,`MOV ${R[d]},${R[s]}`);
+ def(0x06+d*8,`MVI ${R[d]}`,2);def(0x04+d*8,`INR ${R[d]}`);def(0x05+d*8,`DCR ${R[d]}`);
+ for(let s=0;s<8;s++)def(0x80+d*8+s,`${ALU[d]} ${R[s]}`);def(0xC6+d*8,ALUI[d],2);
+ def(0xC0+d*8,'R'+CC[d]);def(0xC2+d*8,'J'+CC[d],3);def(0xC4+d*8,'C'+CC[d],3);def(0xC7+d*8,'RST '+d)}
+RP.forEach((r,i)=>{def(1+i*16,'LXI '+r,3);def(3+i*16,'INX '+r);def(9+i*16,'DAD '+r);def(11+i*16,'DCX '+r);const q=i==3?'PSW':r;def(0xC1+i*16,'POP '+q);def(0xC5+i*16,'PUSH '+q)});
+[[0,'NOP'],[2,'STAX B'],[18,'STAX D'],[10,'LDAX B'],[26,'LDAX D'],[34,'SHLD',3],[42,'LHLD',3],[50,'STA',3],[58,'LDA',3],[7,'RLC'],[15,'RRC'],[23,'RAL'],[31,'RAR'],[39,'DAA'],[47,'CMA'],[55,'STC'],[63,'CMC'],[32,'RIM'],[48,'SIM'],[118,'HLT'],[195,'JMP',3],[201,'RET'],[205,'CALL',3],[211,'OUT',2],[219,'IN',2],[227,'XTHL'],[233,'PCHL'],[235,'XCHG'],[243,'DI'],[249,'SPHL'],[251,'EI']].forEach(a=>def(...a));
+
+const mem=new Uint8Array(65536),ports=new Uint8Array(256),ROM=0x2000;
+const cpu={r:[0,0,0,0,0,0,0,0],f:0,sp:0x27FF,pc:0x2000,ie:0,mask:7};
+const S=128,Z=64,AC=16,P=4,CY=1;
+const wr=(a,v)=>{a&=65535;if(a>=ROM)mem[a]=v};
+const getR=i=>i==6?mem[cpu.r[4]<<8|cpu.r[5]]:cpu.r[i];
+const setR=(i,v)=>{if(i==6)wr(cpu.r[4]<<8|cpu.r[5],v&255);else cpu.r[i]=v&255};
+const getP=i=>i==3?cpu.sp:cpu.r[i*2]<<8|cpu.r[i*2+1];
+const setP=(i,v)=>{v&=65535;if(i==3)cpu.sp=v;else{cpu.r[i*2]=v>>8;cpu.r[i*2+1]=v&255}};
+const szp=v=>{let p=v^(v>>4);p^=p>>2;p^=p>>1;return(v&S)|(v?0:Z)|(p&1?0:P)};
+const push=v=>{cpu.sp=(cpu.sp-1)&65535;wr(cpu.sp,v>>8);cpu.sp=(cpu.sp-1)&65535;wr(cpu.sp,v&255)};
+const pop=()=>{const v=mem[cpu.sp]|mem[(cpu.sp+1)&65535]<<8;cpu.sp=(cpu.sp+2)&65535;return v};
+const fetch=()=>{const v=mem[cpu.pc];cpu.pc=(cpu.pc+1)&65535;return v};
+const fetch16=()=>fetch()|fetch()<<8;
+const cond=i=>!!(cpu.f&[Z,CY,P,S][i>>1])==!!(i&1);
+function alu(op,v){const a=cpu.r[7],c=cpu.f&CY;let res,f;
+ if(op<2){const k=op==1?c:0;res=a+v+k;f=((a&15)+(v&15)+k>15?AC:0)|(res>255?CY:0)}
+ else if(op<4||op==7){const k=op==3?c:0;res=a-v-k;f=((a&15)+(~v&15)+1-k>15?AC:0)|(res<0?CY:0)}
+ else{res=op==4?a&v:op==5?a^v:a|v;f=op==4?AC:0}
+ res&=255;cpu.f=f|szp(res);if(op!=7)cpu.r[7]=res}
+/* executes one instruction; returns {t: T-states, stop: null|'hlt'|'rst'|'rom'|'bad'} */
+function step(){const at=cpu.pc,o=fetch();let t=4,stop=null;const d=o>>3&7,s=o&7,rp=o>>4&3,A=7;
+ if(!OPS[o]){cpu.pc=at;return{t,stop:'bad'}}
+ if(o==0x76)return{t:5,stop:'hlt'};
+ if(o>=0x40&&o<0x80){setR(d,getR(s));t=d==6||s==6?7:4}
+ else if(o>=0x80&&o<0xC0){alu(d,getR(s));t=s==6?7:4}
+ else if(o<0x40){
+  if(s==6){setR(d,fetch());t=d==6?10:7}
+  else if(s==4||s==5){const v=getR(d),n=(v+(s==4?1:-1))&255;setR(d,n);cpu.f=(cpu.f&CY)|szp(n)|((s==4?(v&15)==15:(v&15)!=0)?AC:0);t=d==6?10:4}
+  else if((o&15)==1){setP(rp,fetch16());t=10}
+  else if((o&15)==3){setP(rp,getP(rp)+1);t=6}
+  else if((o&15)==11){setP(rp,getP(rp)-1);t=6}
+  else if((o&15)==9){const v=getP(2)+getP(rp);cpu.f=(cpu.f&~CY)|(v>65535?CY:0);setP(2,v);t=10}
+  else{let a=cpu.r[A],c=cpu.f&CY;const sc=v=>cpu.f=(cpu.f&~CY)|(v?CY:0);
+   switch(o){
+   case 0x02:case 0x12:wr(getP(rp),a);t=7;break;
+   case 0x0A:case 0x1A:cpu.r[A]=mem[getP(rp)];t=7;break;
+   case 0x22:{const x=fetch16();wr(x,cpu.r[5]);wr(x+1,cpu.r[4]);t=16;break}
+   case 0x2A:{const x=fetch16();cpu.r[5]=mem[x];cpu.r[4]=mem[(x+1)&65535];t=16;break}
+   case 0x32:wr(fetch16(),a);t=13;break;
+   case 0x3A:cpu.r[A]=mem[fetch16()];t=13;break;
+   case 0x07:cpu.r[A]=(a<<1|a>>7)&255;sc(a&128);break;
+   case 0x0F:cpu.r[A]=(a>>1|a<<7)&255;sc(a&1);break;
+   case 0x17:cpu.r[A]=(a<<1|c)&255;sc(a&128);break;
+   case 0x1F:cpu.r[A]=a>>1|c<<7;sc(a&1);break;
+   case 0x27:{let add=0,cy=c;if((a&15)>9||cpu.f&AC)add=6;if(a>0x99||c){add|=0x60;cy=1}
+     const h=(a&15)+(add&15)>15,v=(a+add)&255;cpu.r[A]=v;cpu.f=szp(v)|(h?AC:0)|cy;break}
+   case 0x2F:cpu.r[A]=a^255;break;
+   case 0x37:sc(1);break;
+   case 0x3F:sc(!c);break;
+   case 0x20:cpu.r[A]=cpu.mask|(cpu.ie<<3);break;
+   case 0x30:if(a&8)cpu.mask=a&7;break;}}}
+ else if(s==6){alu(d,fetch());t=7}
+ else if(s==0){t=6;if(cond(d)){cpu.pc=pop();t=12}}
+ else if(s==2){const x=fetch16();t=7;if(cond(d)){cpu.pc=x;t=10}}
+ else if(s==4){const x=fetch16();t=9;if(cond(d)){push(cpu.pc);cpu.pc=x;t=18}}
+ else if(s==7){return{t:12,stop:'rst'}}
+ else switch(o){
+  case 0xC1:case 0xD1:case 0xE1:setP(rp,pop());t=10;break;
+  case 0xF1:{const v=pop();cpu.r[A]=v>>8;cpu.f=v&0xD5;t=10;break}
+  case 0xC5:case 0xD5:case 0xE5:push(getP(rp));t=12;break;
+  case 0xF5:push(cpu.r[A]<<8|cpu.f);t=12;break;
+  case 0xC3:cpu.pc=fetch16();t=10;break;
+  case 0xC9:cpu.pc=pop();t=10;break;
+  case 0xCD:{const x=fetch16();push(cpu.pc);cpu.pc=x;t=18;break}
+  case 0xD3:ports[fetch()]=cpu.r[A];t=10;break;
+  case 0xDB:cpu.r[A]=ports[fetch()];t=10;break;
+  case 0xE3:{const v=pop();push(getP(2));setP(2,v);t=16;break}
+  case 0xE9:cpu.pc=getP(2);t=6;break;
+  case 0xEB:{const v=getP(1);setP(1,getP(2));setP(2,v);break}
+  case 0xF3:cpu.ie=0;break;
+  case 0xFB:cpu.ie=1;break;
+  case 0xF9:cpu.sp=getP(2);t=6;break;}
+ if(cpu.pc<ROM)stop='rom';
+ return{t,stop}}
+
+const hex=(v,n=2)=>v.toString(16).toUpperCase().padStart(n,'0');
+function assemble(src){
+ const byName={};OPS.forEach((o,c)=>{if(o)byName[o.t.replace(' ',' ').replace(/ /,'')]={c,n:o.n}});
+ const syms={},items=[];let pc=0x2000;
+ const fail=(l,m)=>{throw new Error(`Line ${l}: ${m}`)};
+ const val=(x,l,final)=>{x=x.trim().toUpperCase();let v;
+  if(/^[0-9][0-9A-F]*H$/.test(x))v=parseInt(x,16);else if(/^\d+$/.test(x))v=+x;
+  else if(x in syms)v=syms[x];else if(!final)return 0;else fail(l,`unknown value "${x}" (hex needs H, like 2500H or 0FFH)`);
+  return v};
+ src.split('\n').forEach((raw,i)=>{const l=i+1;let s=raw.split(';')[0].trim();
+  const m=s.match(/^([A-Za-z_]\w*):\s*(.*)$/);
+  if(m){const k=m[1].toUpperCase();if(k in syms)fail(l,`label ${k} is used twice`);syms[k]=pc;s=m[2]}
+  if(!s)return;
+  const[,mn,rest='']=s.match(/^(\S+)\s*(.*)$/),M=mn.toUpperCase(),args=rest?rest.split(',').map(a=>a.trim()):[];
+  if(M=='END')return;
+  if(M=='ORG'){pc=val(args[0]||'',l,true);if(pc<ROM||pc>65535)fail(l,'ORG must be between 2000H and FFFFH');return}
+  if(M=='DB'){if(!args.length)fail(l,'DB needs a value');items.push({l,pc,db:args});pc+=args.length;return}
+  let k=M+args.join(',').toUpperCase(),op=byName[k],operand=null;
+  if(!op&&args.length){operand=args[args.length-1];op=byName[M+args.slice(0,-1).join(',').toUpperCase()];if(op&&op.n==1)op=null}
+  else if(op&&op.n>1)fail(l,`${M} needs a value`);
+  if(!op)fail(l,`cannot understand "${s}"`);
+  items.push({l,pc,op,operand,text:s});pc+=op.n;if(pc>65536)fail(l,'program runs past FFFFH')});
+ return items.map(it=>{let b;
+  const num=(x,max)=>{const v=val(x,it.l,true);if(v>max)fail(it.l,`${x} is too large`);return v};
+  if(it.db)b=it.db.map(x=>num(x,255));
+  else{b=[it.op.c];if(it.op.n==2)b.push(num(it.operand,255));if(it.op.n==3){const v=num(it.operand,65535);b.push(v&255,v>>8)}}
+  return{addr:it.pc,bytes:b,text:it.text||'DB '+it.db.join(','),line:it.l}})}
+function disasm(a){const o=OPS[mem[a]];if(!o)return{n:1,s:'???'};let s=o.t;
+ if(o.n>1){const v=o.n==2?mem[(a+1)&65535]:mem[(a+1)&65535]|mem[(a+2)&65535]<<8;s+=(s.includes(' ')?',':' ')+hex(v,o.n==2?2:4)+'H'}
+ return{n:o.n,s}}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+/* seven segment display */
+const SEG={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg',A:'abcefg',B:'cdefg',C:'adef',D:'bcdeg',E:'adefg',F:'aefg',H:'bcefg',L:'def',P:'abefg',S:'acdfg',U:'bcdef',R:'eg',O:'cdeg',I:'e','-':'g',' ':''};
+const PTS={a:'12,4 38,4 33,10 17,10',b:'40,6 40,38 35,34 35,12',c:'40,42 40,74 35,68 35,46',d:'12,76 38,76 33,70 17,70',e:'10,42 15,46 15,68 10,74',f:'10,6 15,12 15,34 10,38',g:'12,40 17,37 33,37 38,40 33,43 17,43'};
+function show(addr,data){const s=(addr.padEnd(4).slice(0,4))+(data.padEnd(2).slice(0,2));
+ $('lcd').innerHTML=[...s].map((ch,i)=>(i==4?'<span class="gap"></span>':'')+`<svg viewBox="6 0 40 80">${Object.keys(PTS).map(k=>`<polygon points="${PTS[k]}" fill="${(SEG[ch]||'').includes(k)?'#ff3b30':'#2c0e0c'}"/>`).join('')}</svg>`).join('');
+ $('lcd').setAttribute('aria-label','Display '+s)}
+
+/* monitor */
+let mode='idle',buf='',addr=0x2000,reg=0,fresh=true,running=false,listing=[];
+const REGS=[['A',7],['B',0],['C',1],['D',2],['E',3],['F','f'],['H',4],['L',5],['SPH','sh'],['SPL','sl'],['PCH','ph'],['PCL','pl']];
+const RKEY={A:0,B:1,C:2,D:3,E:4,F:5,8:6,9:7,4:8,5:9,6:10,7:11};
+const rget=k=>k==='f'?cpu.f:k==='sh'?cpu.sp>>8:k==='sl'?cpu.sp&255:k==='ph'?cpu.pc>>8:k==='pl'?cpu.pc&255:cpu.r[k];
+function rset(k,v){if(k==='f')cpu.f=v&0xD5;else if(k==='sh')cpu.sp=(cpu.sp&255)|v<<8;else if(k==='sl')cpu.sp=(cpu.sp&0xFF00)|v;else if(k==='ph')cpu.pc=(cpu.pc&255)|v<<8;else if(k==='pl')cpu.pc=(cpu.pc&0xFF00)|v;else cpu.r[k]=v}
+function display(){
+ if(running)return show('E   ','');
+ if(mode=='idle')show('-UP ','85');
+ else if(mode=='memA'||mode=='goA'||mode=='stepA')show(hex(addr,4),mode=='memA'?'':hex(mem[addr]));
+ else if(mode=='mem'||mode=='step')show(hex(addr,4),hex(mem[addr]));
+ else if(mode=='regSel')show('REG ','');
+ else if(mode=='reg')show(REGS[reg][0],hex(rget(REGS[reg][1])));
+ else if(mode=='done')show(hex(addr,4),hex(mem[addr]));
+ else if(mode=='err')show('Err ',hex(mem[cpu.pc]))}
+function halt(why,at){running=false;
+ if(why=='bad'){mode='err';say(`Stopped: ${hex(mem[cpu.pc])}H at ${hex(cpu.pc,4)}H is not a valid opcode.`)}
+ else if(why){mode='done';addr=at;say({hlt:'Program finished (HLT).',rst:'Program returned to the monitor (RST).',rom:'Program jumped into monitor ROM, so it stopped.'}[why])}
+ refresh()}
+function one(){const at=cpu.pc,r=step();if(r.stop)halt(r.stop,at);return r}
+function run(){running=true;say('Running…');display();let last=performance.now(),debt=0;
+ const tick=now=>{if(!running)return;const dt=Math.min(now-last,100);
+  const slow=+$('speed').value;
+  if(slow){debt+=dt*slow/1000;if(debt>=1){debt=0;one();last=now}else{last=now}}
+  else{let budget=dt*3072;while(running&&budget>0)budget-=one().t;last=now}
+  if(running){refresh();requestAnimationFrame(tick)}};
+ requestAnimationFrame(tick)}
+function reset(){running=false;mode='idle';buf='';cpu.pc=0x2000;cpu.sp=0x27FF;cpu.ie=0;cpu.mask=7;ports[0]=ports[2]=0;say('Reset. Memory is kept.');refresh()}
+function stepOnce(){const at=cpu.pc,r=one();if(!r.stop){addr=cpu.pc;mode='step';say(`Executed ${hex(at,4)}H.`);refresh()}}
+
+function key(k){
+ if(k=='RESET')return reset();
+ if(running){say('A program is running. Press RESET or Stop first.');return}
+ const isHex=k.length==1;
+ if(k=='MEM'){mode='memA';addr=0x2000;fresh=true}
+ else if(k=='REG'){mode='regSel'}
+ else if(k=='GO'){mode='goA';addr=cpu.pc;fresh=true}
+ else if(k=='STEP'){mode='stepA';addr=cpu.pc;fresh=true}
+ else if(isHex){
+  if(mode=='memA'||mode=='goA'||mode=='stepA'){addr=((fresh?0:addr<<4)|parseInt(k,16))&65535;fresh=false}
+  else if(mode=='mem'){if(addr<ROM)say('Below 2000H is monitor ROM. It cannot be changed.');else{mem[addr]=((fresh?0:mem[addr]<<4)|parseInt(k,16))&255;fresh=false}}
+  else if(mode=='regSel'){if(k in RKEY){reg=RKEY[k];mode='reg';fresh=true}}
+  else if(mode=='reg'){const rk=REGS[reg][1];rset(rk,((fresh?0:rget(rk)<<4)|parseInt(k,16))&255);fresh=false}}
+ else if(k=='NEXT'){
+  if(mode=='memA'){mode='mem';fresh=true}
+  else if(mode=='mem'){addr=(addr+1)&65535;fresh=true}
+  else if(mode=='reg'){reg=(reg+1)%REGS.length;fresh=true}
+  else if(mode=='stepA'){cpu.pc=addr;return stepOnce()}
+  else if(mode=='step')return stepOnce()}
+ else if(k=='PREV'){
+  if(mode=='mem'){addr=(addr-1)&65535;fresh=true}
+  else if(mode=='reg'){reg=(reg+REGS.length-1)%REGS.length;fresh=true}}
+ else if(k=='EXEC'){
+  if(mode=='goA'){cpu.pc=addr;return run()}
+  mode='idle'}
+ refresh()}
+
+/* UI */
+const KEYS=[['RESET','RESET','rst'],['EXAM MEM','MEM','fn'],['C'],['D'],['E'],['F'],['EXAM REG','REG','fn'],['SINGLE STEP','STEP','fn'],['8'],['9'],['A'],['B'],['GO','GO','fn'],['PREV','PREV','fn'],['4'],['5'],['6'],['7'],['EXEC','EXEC','fn'],['NEXT','NEXT','fn'],['0'],['1'],['2'],['3']];
+KEYS.forEach(([label,k=label,c=''])=>{const b=document.createElement('button');b.textContent=label;b.className=c;b.onclick=()=>key(k);$('pad').append(b)});
+const bits=(el,v)=>[...el.children].forEach((c,i)=>c.classList.toggle('on',!!(v>>(7-i)&1)));
+['pa','pc_'].forEach(id=>{for(let i=0;i<8;i++){const d=document.createElement('span');d.className='bit';d.title='D'+(7-i);$(id).append(d)}});
+for(let i=7;i>=0;i--){const b=document.createElement('button');b.className='sw';b.textContent=i;b.setAttribute('aria-label','Switch D'+i);b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{ports[1]^=1<<i;const on=!!(ports[1]&1<<i);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};$('sw').append(b)}
+function say(t){$('msg').textContent=t}
+function refresh(){display();bits($('pa'),ports[0]);bits($('pc_'),ports[2]);
+ const f=cpu.f,c=[['A',hex(cpu.r[7])],['B C',hex(getP(0),4)],['D E',hex(getP(1),4)],['H L',hex(getP(2),4)],['PC',hex(cpu.pc,4)],['SP',hex(cpu.sp,4)],['M [HL]',hex(mem[getP(2)])],['Flags S Z AC P CY',[S,Z,AC,P,CY].map(b=>f&b?1:0).join(' ')]];
+ $('regs').innerHTML=c.map(([n,v])=>`<div><i>${n}</i>${v}</div>`).join('');
+ let from=parseInt($('from').value,16);if(isNaN(from))from=0x2000;
+ let a=$('follow').checked?(listing.find(x=>x.addr<=cpu.pc&&cpu.pc<x.addr+48)?Math.max(listing[0].addr,cpu.pc-6):cpu.pc):from,out='';
+ if($('follow').checked){const item=listing.filter(x=>x.addr<=a).pop();if(item&&a-item.addr<item.bytes.length)a=item.addr}
+ for(let i=0;i<8;i++){const d=disasm(a),line=`${hex(a,4)}  ${Array.from({length:d.n},(_,j)=>hex(mem[(a+j)&65535])).join(' ').padEnd(9)} ${d.s}`;out+=a==cpu.pc?`<span class="cur">${line}</span>`:line+'\n';a=(a+d.n)&65535}
+ $('dis').innerHTML=out;
+ $('dump').textContent=Array.from({length:6},(_,r)=>{const b=(from+r*8)&65535;return hex(b,4)+': '+Array.from({length:8},(_,j)=>hex(mem[(b+j)&65535])).join(' ')}).join('\n')}
+
+const SAMPLES={
+'Add two numbers':`; 2500H + 2501H -> 2502H (carry in 2503H)
+        LXI H,2500H
+        MOV A,M
+        INX H
+        ADD M
+        INX H
+        MOV M,A
+        MVI A,00H
+        ADC A
+        INX H
+        MOV M,A
+        HLT
+        ORG 2500H
+        DB 9AH,88H`,
+'Largest of a list':`; count at 2500H, numbers follow. Result on Port A
+        LXI H,2500H
+        MOV C,M
+        XRA A
+NEXT:   INX H
+        CMP M
+        JNC SKIP
+        MOV A,M
+SKIP:   DCR C
+        JNZ NEXT
+        STA 2600H
+        OUT 00H
+        HLT
+        ORG 2500H
+        DB 05H,23H,7FH,11H,0C4H,56H`,
+'Sort ascending (bubble)':`; count at 2500H, numbers from 2501H
+        LDA 2500H
+        DCR A
+        MOV B,A
+PASS:   LXI H,2501H
+        MOV C,B
+CMPR:   MOV A,M
+        INX H
+        CMP M
+        JC KEEP
+        MOV D,M
+        MOV M,A
+        DCX H
+        MOV M,D
+        INX H
+KEEP:   DCR C
+        JNZ CMPR
+        DCR B
+        JNZ PASS
+        HLT
+        ORG 2500H
+        DB 05H,42H,09H,0F1H,17H,03H`,
+'LED counter with delay':`; binary count on Port A. Press RESET to stop
+        MVI A,80H
+        OUT 03H       ; 8255: all ports output
+        MVI B,00H
+LOOP:   MOV A,B
+        OUT 00H
+        CALL DELAY
+        INR B
+        JMP LOOP
+DELAY:  LXI D,4000H
+D1:     DCX D
+        MOV A,D
+        ORA E
+        JNZ D1
+        RET`,
+'Switches to LEDs':`; flip the switches while this runs
+LOOP:   IN 01H
+        OUT 00H
+        CMA
+        OUT 02H
+        JMP LOOP`};
+Object.keys(SAMPLES).forEach(n=>$('samples').add(new Option(n,n)));
+function load(){running=false;
+ try{const items=assemble($('src').value);if(!items.length)throw new Error('Write a program first, or pick a sample.');
+  items.forEach(it=>it.bytes.forEach((b,j)=>mem[it.addr+j]=b));
+  listing=items;cpu.pc=items[0].addr;cpu.sp=0x27FF;cpu.f=0;cpu.r.fill(0);mode='idle';
+  $('list').textContent=items.map(it=>`${hex(it.addr,4)}  ${it.bytes.map(b=>hex(b)).join(' ').padEnd(9)} ${it.text}`).join('\n');
+  say(`Loaded at ${hex(cpu.pc,4)}H. Press Run or Step.`);refresh();return true}
+ catch(e){say(e.message);return false}}
+const save=()=>{try{localStorage.setItem('src',$('src').value)}catch(e){}};
+$('samples').onchange=()=>{$('src').value=SAMPLES[$('samples').value];save();load()};
+$('src').oninput=save;
+$('asm').onclick=load;
+$('run').onclick=()=>{if(!running)run()};
+$('stp').onclick=()=>{if(!running)stepOnce()};
+$('stop').onclick=()=>{if(running){running=false;mode='step';addr=cpu.pc;say(`Stopped at ${hex(cpu.pc,4)}H.`);refresh()}};
+$('from').oninput=()=>{$('follow').checked=false;refresh()};
+$('follow').onchange=refresh;
+addEventListener('keydown',e=>{if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target.tagName=='BUTTON'&&e.key=='Enter')return;
+ const u=e.key.toUpperCase(),m={ENTER:'NEXT',BACKSPACE:'PREV','.':'EXEC',M:'MEM',R:'REG',G:'GO',S:'STEP',ESCAPE:'RESET'};
+ const k=/^[0-9A-F]$/.test(u)?u:m[u];if(k){e.preventDefault();key(k)}});
+let saved=null;try{saved=localStorage.getItem('src')}catch(e){}
+$('src').value=saved||SAMPLES['Add two numbers'];
+if(load())say('Sample loaded at 2000H. Press Run, or type your own on the keypad.');
+</script>
+
+</body></html>
