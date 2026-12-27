@@ -11,8 +11,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1411;--panel:#17201b;--fg:#e4ece7;--mute:#98a89e;--line:#2c3a32;--accent:#5fd3a0;--hl:#4a4014;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0e1411;--panel:#17201b;--fg:#e4ece7;--mute:#98a89e;--line:#2c3a32;--accent:#5fd3a0;--hl:#4a4014;color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui)}
-main{max-width:1101px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui)}
+main{max-width:1100px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
 main>div{display:grid;gap:12px;min-width:0}
 h1{font-size:22px;margin:0;letter-spacing:.06em;text-transform:uppercase}
 h2{font-size:15px;margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}
@@ -62,7 +62,7 @@ details li{margin-bottom:4px}
  </div>
  <section><h2>How to use the keypad</h2>
  <details open><summary>Enter and run a program by hand</summary>
- <ol><li>RESET, then EXAM MEM, type 2000, press NEXT.</li><li>Type the opcode (2 hex digits), press NEXT. Repeat.</li><li>Press EXEC to finish. Press GO, type 2000, press EXEC.</li><li>End programs with HLT (76) or RST 1 (CF).</li></ol></details>
+ <ol><li>RESET, then SUB (substitute memory), type 2000, press NEXT.</li><li>Type the opcode (2 hex digits), press NEXT. Repeat.</li><li>Press EXEC to finish. Press GO, type 2000, press EXEC.</li><li>End programs with HLT (76) or RST 1 (CF).</li></ol></details>
  <details><summary>Registers and single step</summary>
  <p>EXAM REG, then a register key: A B C D E F, 8 = H, 9 = L, 4 = SPH, 5 = SPL, 6 = PCH, 7 = PCL. NEXT and PREV move between them. Type to change a value.</p>
  <p>SINGLE STEP, type a start address, press NEXT once for each instruction.</p>
@@ -265,7 +265,7 @@ function key(k){
  refresh()}
 
 /* UI */
-const KEYS=[['RESET','RESET','rst'],['EXAM MEM','MEM','fn'],['C'],['D'],['E'],['F'],['EXAM REG','REG','fn'],['SINGLE STEP','STEP','fn'],['8'],['9'],['A'],['B'],['GO','GO','fn'],['PREV','PREV','fn'],['4'],['5'],['6'],['7'],['EXEC','EXEC','fn'],['NEXT','NEXT','fn'],['0'],['1'],['2'],['3']];
+const KEYS=[['RESET','RESET','rst'],['SUB','MEM','fn'],['C'],['D'],['E'],['F'],['EXAM REG','REG','fn'],['SINGLE STEP','STEP','fn'],['8'],['9'],['A'],['B'],['GO','GO','fn'],['PREV','PREV','fn'],['4'],['5'],['6'],['7'],['EXEC','EXEC','fn'],['NEXT','NEXT','fn'],['0'],['1'],['2'],['3']];
 KEYS.forEach(([label,k=label,c=''])=>{const b=document.createElement('button');b.textContent=label;b.className=c;b.onclick=()=>key(k);$('pad').append(b)});
 const bits=(el,v)=>[...el.children].forEach((c,i)=>c.classList.toggle('on',!!(v>>(7-i)&1)));
 ['pa','pc_'].forEach(id=>{for(let i=0;i<8;i++){const d=document.createElement('span');d.className='bit';d.title='D'+(7-i);$(id).append(d)}});
@@ -297,6 +297,21 @@ const SAMPLES={
         HLT
         ORG 2500H
         DB 9AH,88H`,
+'Subtract two numbers':`; 2500H - 2501H -> 2502H (borrow in 2503H)
+        LXI H,2500H
+        MOV A,M
+        INX H
+        MVI C,00H
+        SUB M
+        JNC SKIP
+        INR C
+SKIP:   INX H
+        MOV M,A
+        INX H
+        MOV M,C
+        HLT
+        ORG 2500H
+        DB 9AH,38H`,
 'Largest of a list':`; count at 2500H, numbers follow. Result on Port A
         LXI H,2500H
         MOV C,M
